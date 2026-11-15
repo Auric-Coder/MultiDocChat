@@ -119,13 +119,18 @@ def _relevant_sources(sources: Iterable[SourceLike]) -> list[SourceLike]:
     Sources constructed outside retrieval have no distance, so retain them for
     backwards compatibility. Retrieved sources carry the L2 distance added by
     ``get_retriever_per_source`` and are compared relative to the best match.
+
+    Hybrid and keyword retrieval store an inverted, normalized score (<= 0)
+    instead of an L2 distance. A ratio against the best match is meaningless
+    for those (it would discard every source), so they are kept like unscored
+    sources; the disagreement gate and the LLM verifier still apply.
     """
 
     unscored: list[SourceLike] = []
     scored: list[tuple[SourceLike, float]] = []
     for source in sources:
         distance = getattr(source, "retrieval_distance", None)
-        if distance is None:
+        if distance is None or distance <= 0:
             unscored.append(source)
         else:
             scored.append((source, float(distance)))

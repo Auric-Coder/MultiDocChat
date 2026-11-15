@@ -61,6 +61,28 @@ class ConflictDetectionTest(TestCase):
         self.assertIn("policy_2025.txt", result.summary)
         self.assertIn("policy_2026.txt", result.summary)
 
+    def test_hybrid_scored_contradictory_sources_still_trigger_check(self):
+        # Hybrid retrieval stores inverted fused scores (<= 0), not L2 distances.
+        sources = [
+            SourceExcerpt(
+                "policy_2026.txt", "chunk 1", "two-1",
+                "Employees may claim up to $150 per month for home internet reimbursement.",
+                -0.7,
+            ),
+            SourceExcerpt(
+                "policy_2025.txt", "chunk 1", "one-1",
+                "Employees may claim up to $100 per month for home internet reimbursement.",
+                -0.0,
+            ),
+        ]
+
+        with patch("chains.qa_chain.get_chat_llm", return_value=_FakeNvidia()) as factory:
+            result = detect_conflict("How much can employees claim for home internet?", sources)
+
+        self.assertTrue(result.checked)
+        self.assertTrue(result.has_conflict)
+        factory.assert_called_once()
+
     def test_matching_multi_file_sources_do_not_spend_a_conflict_call(self):
         sources = [
             SourceExcerpt("one.txt", "chunk 1", "one-1", "The limit is $100 per month."),

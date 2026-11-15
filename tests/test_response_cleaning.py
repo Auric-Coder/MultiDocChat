@@ -3,7 +3,9 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from chains.qa_chain import (
+    DEFAULT_NVIDIA_MODEL,
     THINKING_OFF_SYSTEM_MESSAGE,
+    get_nvidia_model,
     _message_content,
     _nvidia_ssl_verify,
     _prepend_thinking_off_message,
@@ -19,6 +21,14 @@ class ResponseCleaningTest(TestCase):
     def test_nvidia_ssl_verification_can_use_a_local_override(self):
         with patch.dict(environ, {"NVIDIA_SSL_VERIFY": "false"}, clear=True):
             self.assertFalse(_nvidia_ssl_verify())
+
+    def test_nvidia_model_defaults_to_shared_constant(self):
+        with patch.dict(environ, {}, clear=True):
+            self.assertEqual(get_nvidia_model(), DEFAULT_NVIDIA_MODEL)
+
+    def test_nvidia_model_can_be_overridden_from_environment(self):
+        with patch.dict(environ, {"NVIDIA_CHAT_MODEL": " vendor/other-model "}, clear=True):
+            self.assertEqual(get_nvidia_model(), "vendor/other-model")
 
     def test_bare_thinking_delimiter_keeps_only_final_answer(self):
         response = AIMessage(

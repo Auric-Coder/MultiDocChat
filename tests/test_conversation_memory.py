@@ -6,8 +6,11 @@ from unittest.mock import patch
 from langchain_core.documents import Document
 from langchain_core.messages import AIMessage
 
+from chains.conflict import ConflictResult
 from chains.qa_chain import answer_question
 from memory.session import add_conversation_turn, format_chat_history
+
+NO_CONFLICT = ConflictResult(checked=False, has_conflict=False)
 
 
 class _CondensingNvidia:
@@ -66,7 +69,7 @@ class ConversationMemoryTest(TestCase):
                 "chains.qa_chain.get_retriever_per_source",
                 return_value=retrieve,
             ) as retriever:
-                with patch("chains.conflict.detect_conflict", return_value=None):
+                with patch("chains.conflict.detect_conflict", return_value=NO_CONFLICT):
                     result = answer_question(
                         "What about the second one?", chat_history=history, llm=answer_llm
                     )

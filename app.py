@@ -226,7 +226,10 @@ with st.sidebar:
         doc_count = len(st.session_state.get("indexed_files", []))
         chunk_count = st.session_state.get("chunk_count", 0)
 
+        from chains.qa_chain import get_nvidia_model
+
         st.markdown(f"**NVIDIA API Key:** {'🟢 Active' if has_nvidia_key else '🔴 Not Set'}")
+        st.markdown(f"**Chat Model:** `{get_nvidia_model()}`")
         st.markdown(f"**Vector Store:** {'🟢 Ready' if vs_ready else '⚪ Idle'}")
         st.markdown(f"**Documents:** {doc_count} files ({chunk_count} chunks)")
         st.markdown(f"**Strategy:** {search_strategy or 'Hybrid'}")

@@ -5,8 +5,11 @@ from unittest.mock import patch
 
 from langchain_core.documents import Document
 
+from chains.conflict import ConflictResult
 from chains.qa_chain import QA_PROMPT, _max_tokens_for_question, answer_question, extract_citations
 from ingestion.vectorstore import filter_by_relative_relevance, get_retriever_per_source
+
+NO_CONFLICT = ConflictResult(checked=False, has_conflict=False)
 
 
 class _FakeVectorStore:
@@ -63,7 +66,7 @@ class PerSourceRetrievalTest(TestCase):
 
         llm = lambda _messages: "The candidate is named Ada. [resume.txt - chunk resume-1]"
         with patch("chains.qa_chain.get_retriever_per_source", return_value=lambda _query: [large, resume]) as retriever:
-            with patch("chains.conflict.detect_conflict", return_value=None):
+            with patch("chains.conflict.detect_conflict", return_value=NO_CONFLICT):
                 result = answer_question("Who is the candidate?", k=3, llm=llm)
 
         retriever.assert_called_once_with(k_per_source=3)
@@ -103,7 +106,7 @@ class PerSourceRetrievalTest(TestCase):
             "chains.qa_chain.get_retriever_per_source",
             return_value=lambda _query: [document],
         ) as retriever:
-            with patch("chains.conflict.detect_conflict", return_value=None):
+            with patch("chains.conflict.detect_conflict", return_value=NO_CONFLICT):
                 answer_question("List all phases.", k=5, llm=llm)
 
         retriever.assert_called_once_with(k_per_source=20)

@@ -27,8 +27,11 @@ if TYPE_CHECKING:
 
 
 DEFAULT_CHAT_PROVIDER = "nvidia"
-# All NVIDIA chat callers use this single, shared model selection.
-DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3-super-120b-a12b"
+# All NVIDIA chat callers (QA, question condensing, conflict checks, comparison)
+# share this one model. If NVIDIA's free endpoint for it shuts down, change this
+# ONE line to another chat model from https://integrate.api.nvidia.com/v1/models,
+# or set NVIDIA_CHAT_MODEL in .env to override it without editing code.
+DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b"
 NVIDIA_REQUEST_TIMEOUT_SECONDS = 45
 NVIDIA_MAX_ATTEMPTS = 4
 DEFAULT_GEMINI_MODEL = "gemini-2.0-flash"
@@ -71,6 +74,12 @@ def _nvidia_ssl_verify() -> bool | str:
     if value.lower() in {"1", "true", "yes", "on", ""}:
         return True
     return value
+
+
+def get_nvidia_model() -> str:
+    """Return the NVIDIA chat model: ``NVIDIA_CHAT_MODEL`` if set, else the default."""
+
+    return os.getenv("NVIDIA_CHAT_MODEL", "").strip() or DEFAULT_NVIDIA_MODEL
 
 
 @dataclass(frozen=True)
@@ -329,7 +338,7 @@ def get_chat_llm(
         # first system message.  It sends the supported request parameter (or
         # model-specific control prefix) when the endpoint exposes one.
         chat_model = ChatNVIDIA(
-            model=DEFAULT_NVIDIA_MODEL, **nvidia_options
+            model=get_nvidia_model(), **nvidia_options
         ).with_thinking_mode(enabled=False)
         # NVIDIA's hosted tier intermittently answers 503 "temporarily
         # overloaded"; a quick retry almost always succeeds.
